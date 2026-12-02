@@ -2,22 +2,23 @@
 
 ## Main result: stylometric features only (agreed with the group on Dec 2)
 
-Inputs: the 104 stylometric features from P3 only (no metadata, no word pairs, no downloads). Five author-grouped
-folds on the training authors (C tuned inside each training part), then one test on the held-out authors.
-Score: balanced accuracy, 0.5 = chance.
+| | |
+|---|---|
+| Inputs | the 104 stylometric features from P3 only (no metadata, no word pairs, no downloads) |
+| Answer | `popular` T/F = the group's `success_category` (popularity score above the category average). **All books are used, none left aside.** |
+| Learning | 7,450 books of 3,694 authors, the group's 5 author-grouped folds, C tuned inside each training part |
+| Cross-validation | balanced accuracy **0.535 ± 0.023** (chance 0.5); labels shuffled 500 times: 0.500, p = 0.002 |
+| Test on unseen authors (run once) | 1,881 books of 916 authors: balanced accuracy **0.548** (95% CI 0.523–0.571), accuracy 0.546, ROC AUC 0.571 |
 
-| Answer the model learns (`popular` T/F) | Training books | Cross-validation | Permutation (500×) | Held-out authors, run once |
-|---|---|---|---|---|
-| **Group's `success_category`** (popularity score above the category average; all books) | 7,450 | **0.535 ± 0.023** | null 0.500, p = 0.002 | 1,881 books: **0.548** (95% CI 0.523–0.571), ROC AUC 0.571 |
-| Downloads: top vs bottom 25% within the category (middle half left out) | 3,735 | **0.593 ± 0.044** | null 0.498, p = 0.002 | 954 books: **0.621** (95% CI 0.586–0.661), ROC AUC 0.650 |
+- Notebook: `notebooks/P4_style_success.ipynb` (plain scikit-learn, outputs saved)
+- Results: `results/style_success/` (`style_dataset.csv`, `summary.json`, `report_draft.md`, `tables/`, `figures/`)
+- Commands: `.venv/bin/python scripts/style_only.py --label success` (the held-out test is locked after its one run),
+  then `.venv/bin/python scripts/make_style_notebook.py --label success`
 
-- Notebooks: `notebooks/P4_style_success.ipynb` and `notebooks/P4_style_only.ipynb` (plain scikit-learn, outputs saved)
-- Results: `results/style_success/` and `results/style_only/` (`style_dataset.csv`, `summary.json`, `report_draft.md`, `tables/`, `figures/`)
-- Commands: `.venv/bin/python scripts/style_only.py --label success` (or `--label downloads`; the held-out test is
-  locked after its one run), then `.venv/bin/python scripts/make_style_notebook.py --label success`
+**Earlier tries, not the answer:** `results/style_only/` and `notebooks/P4_style_only.ipynb` use a downloads label
+(top vs bottom 25% within the category), which leaves the middle half of the books out. Everything below documents
+the first exploration with metadata and word pairs (modes `full`, `full_downloads`).
 
-Everything below documents the earlier exploration with metadata and word pairs (modes `full`, `full_downloads`).
-It is kept for reference and is not the main result.
 
 
 The question: how much does writing style add over metadata when predicting whether a Gutenberg book is in the
