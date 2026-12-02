@@ -38,6 +38,17 @@ from p4svm.experiments import bootstrap_ci  # noqa: E402
 from p4svm.model import build_pipeline  # noqa: E402
 
 MODE = "style_only"
+LABELS = {  # --label -> (mode = results folder, label text)
+    "downloads": ("style_only", "popular T = top 25% of downloads within category, F = bottom 25%; middle half left out"),
+    "success": ("style_success", "popular T = the group's success_category is successful (popularity score above the category average), F = unsuccessful; all books"),
+}
+LABEL_METHOD = {
+    "style_only": ("T = top 25% of downloads within the book's category, F = bottom 25%; the middle half is left out, so the "
+                   "label is computed per category and the categories are then pooled."),
+    "style_success": ("the group's success_category, the existing popularity measure: T = popularity score above the "
+                      "average of the book's category, F = below; all books are used, and the label is computed per "
+                      "category and the categories are then pooled."),
+}
 FAMILIES = ["style"]
 N_PERM = 500
 BLUE, ORANGE, GREY = "#2b6cb0", "#dd6b20", "#a0aec0"
@@ -60,7 +71,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cv-only", action="store_true")
     ap.add_argument("--n-jobs", type=int, default=-1)
+    ap.add_argument("--label", choices=sorted(LABELS), default="downloads")
     a = ap.parse_args()
+    global MODE
+    MODE = LABELS[a.label][0]
     warnings.filterwarnings("ignore", category=ConvergenceWarning)
     out = config.results_dir(MODE)
     for d in (out, out / "tables", out / "figures"):
@@ -140,7 +154,7 @@ def main():
     summary = {
         "mode": MODE, "n_features": len(names), "finished": time.strftime("%Y-%m-%d %H:%M:%S"),
         "inputs": f"{len(names)} stylometric features from P3 only (no metadata, no word pairs, no downloads)",
-        "label": "popular T = top 25% of downloads within category, F = bottom 25%; middle half left out",
+        "label": next(v[1] for v in LABELS.values() if v[0] == MODE),
         "n_train": int(dev.n), "n_train_authors": int(len(set(dev.groups))), "share_T_train": float(dev.y.mean()),
         "n_heldout": int(held.n), "n_heldout_authors": int(len(set(held.groups))),
         "cv": {k: v for k, v in m.items()}, "cv_params_per_fold": res.best_params,
@@ -260,8 +274,7 @@ def report(out, s):
         "## Method",
         f"A linear SVM (hinge loss, L2 penalty, balanced class weights) learns from the {s['n_features']} "
         "stylometric features of P3 only. No metadata, word pairs or downloads are inputs. Popularity is a T/F label: "
-        "T = top 25% of downloads within the book's category, F = bottom 25%; the middle half is left out, so the "
-        "label is computed per category and the categories are then pooled. Features are imputed and standardised "
+        + LABEL_METHOD[s["mode"]] + " Features are imputed and standardised "
         "inside each training fold. We use the group's five author-grouped folds (no author in both training and "
         "test) and tune C in an inner author-grouped search. A separate set of authors is held out and scored once.",
         "",

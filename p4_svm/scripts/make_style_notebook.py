@@ -99,7 +99,7 @@ outside what shuffled answers give."""),
 print(f"real {p['observed']:.3f} vs shuffled {p['null_mean']:.3f} ± {p['null_sd']:.3f}, p = {p['p_value']:.3f} ({p['n']} shuffles)")
 print("(this check keeps one C for all folds, so its real score differs slightly from the tuned 5-fold mean)")
 display(Image(OUT / "figures" / "S2_permutation.png", width=600))"""),
-    md("## 5. The test on unseen authors (run once)\nThe model learned on all training authors, then scored the books of 565 authors it had never seen."),
+    md("## 5. The test on unseen authors (run once)\nThe model learned on all training authors, then scored the books of authors it had never seen."),
     code("""h = S["heldout"]
 print(f"{S['n_heldout']} books, {S['n_heldout_authors']} authors")
 print(f"balanced accuracy {h['balanced_accuracy']:.3f} (95% range {h['balanced_accuracy_ci95'][0]:.3f}-{h['balanced_accuracy_ci95'][1]:.3f}), "
@@ -125,14 +125,36 @@ display(Markdown((OUT / "report_draft.md").read_text()))"""),
 ]
 
 
+LABEL_DOWNLOADS = """* **Answer the model learns:** `popular` = **T** or **F**. T = among the 25% most downloaded books of its category,
+  F = among the 25% least downloaded. The middle half is left out. Downloads are used only to make this column."""
+LABEL_SUCCESS = """* **Answer the model learns:** `popular` = **T** or **F**, from the group's existing popularity measure
+  (`success_category` in P3's files): T = successful, i.e. popularity score above the average of the book's category,
+  F = unsuccessful. All books are used."""
+
+
+def cells_for(name: str):
+    import copy
+    cells = copy.deepcopy(CELLS)
+    if name == "style_only":
+        return cells
+    for c in cells:
+        c["source"] = c["source"].replace("style_only", name).replace(LABEL_DOWNLOADS, LABEL_SUCCESS)
+    assert LABEL_SUCCESS in cells[0]["source"]
+    return cells
+
+
 def main():
+    import argparse
     from nbclient import NotebookClient
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--label", choices=["downloads", "success"], default="downloads")
+    name = {"downloads": "style_only", "success": "style_success"}[ap.parse_args().label]
     nb = nbf.v4.new_notebook()
-    nb.cells = CELLS
+    nb.cells = cells_for(name)
     for i, c in enumerate(nb.cells):
         c["id"] = f"style-{i:02d}"
     nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
-    path = ROOT / "notebooks" / "P4_style_only.ipynb"
+    path = ROOT / "notebooks" / f"P4_{name}.ipynb"
     NotebookClient(nb, timeout=900, kernel_name="python3", resources={"metadata": {"path": str(path.parent)}}).execute()
     nbf.write(nb, path)
     print("wrote", path)
