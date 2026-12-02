@@ -1,5 +1,24 @@
 # P4 · Linear SVM
 
+## Main result: stylometric features only (agreed with the group on Dec 2)
+
+| | |
+|---|---|
+| Inputs | the 104 stylometric features from P3 only (no metadata, no word pairs, no downloads) |
+| Answer | `popular` = T / F: T = top 25% of downloads within the category, F = bottom 25% (middle half left out) |
+| Learning | 3,735 books of 2,231 authors, 5 author-grouped folds, C tuned inside each training part |
+| Cross-validation | balanced accuracy **0.593 ± 0.044** (chance 0.5); T/F shuffled 500 times: 0.498, p = 0.002 |
+| Test on unseen authors (run once) | 954 books of 565 authors: balanced accuracy **0.621** (95% CI 0.586–0.661), ROC AUC 0.650 |
+
+- Notebook: `notebooks/P4_style_only.ipynb` (plain scikit-learn, reads `results/style_only/style_dataset.csv`)
+- Results: `results/style_only/` (`style_dataset.csv`, `summary.json`, `report_draft.md`, `tables/`, `figures/`)
+- Commands: `.venv/bin/python scripts/style_only.py` (the held-out test is locked after its one run),
+  then `.venv/bin/python scripts/make_style_notebook.py`
+
+Everything below documents the earlier exploration with metadata and word pairs (modes `full`, `full_downloads`).
+It is kept for reference and is not the main result.
+
+
 The question: how much does writing style add over metadata when predicting whether a Gutenberg book is in the
 popular group **within its genre**? And which single features go with popularity (R1, R2)?
 The package also covers the SVM side of R3 (P5's rules used as features) and R4 (with vs without dedup).
@@ -11,8 +30,6 @@ Everything reads the **contract files** from plan v4, p. 3. There are three mode
 | `full` | the group's data and split (`data/full` in this folder) | the group's `success_category` |
 | `full_downloads` | same books, same split | plan v4: top vs bottom quartile of downloads within genre, after dedup |
 | `sample` | November stand-in files (not in the repository; pipeline check only) | top vs bottom quartile |
-
-**Quick look without installing anything:** open `notebooks/P4_svm.ipynb` on GitHub; every table and figure is saved in it. Results are in `results/full/` and `results/full_downloads/` (`report_draft.md`, `tables/`, `figures/`). The held-out authors have not been evaluated yet.
 
 ## Setup (once)
 
